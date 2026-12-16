@@ -1,4 +1,5 @@
-﻿using WoWTagLib.Interfaces;
+﻿using CsvHelper;
+using WoWTagLib.Interfaces;
 using WoWTagLib.Types;
 
 namespace WoWTagLib.DataSources
@@ -268,7 +269,7 @@ namespace WoWTagLib.DataSources
                 throw new FileNotFoundException("tags.csv file not found!");
 
             using (var reader = new StreamReader(tagsFile))
-            using (var csv = new CsvHelper.CsvReader(reader, System.Globalization.CultureInfo.InvariantCulture))
+            using (var csv = CsvReader.Create(reader))
             {
                 Tags = [.. csv.GetRecords<Tag>()];
             }
@@ -292,7 +293,7 @@ namespace WoWTagLib.DataSources
                     var tagPresets = new List<TagPreset>();
 
                     using (var reader = new StreamReader(presetsFile))
-                    using (var csv = new CsvHelper.CsvReader(reader, System.Globalization.CultureInfo.InvariantCulture))
+                    using (var csv = CsvReader.Create(reader))
                     {
                         tagPresets = [.. csv.GetRecords<TagPreset>()];
                     }
@@ -315,7 +316,7 @@ namespace WoWTagLib.DataSources
                     }
 
                     using (var reader = new StreamReader(mappingFile))
-                    using (var csv = new CsvHelper.CsvReader(reader, System.Globalization.CultureInfo.InvariantCulture))
+                    using (var csv = CsvReader.Create(reader))
                     {
                         var mappings = csv.GetRecords<TagMapping>();
                         foreach (var mapping in mappings)
@@ -344,7 +345,7 @@ namespace WoWTagLib.DataSources
                         }
 
                         using (var reader = new StreamReader(mappingFile))
-                        using (var csv = new CsvHelper.CsvReader(reader, System.Globalization.CultureInfo.InvariantCulture))
+                        using (var csv = CsvReader.Create(reader))
                         {
                             var mappings = csv.GetRecords<TagMappingSplit>();
                             foreach (var mapping in mappings)
@@ -375,10 +376,9 @@ namespace WoWTagLib.DataSources
             // Tags
             var tagsFile = Path.Combine(Folder, "meta", "tags.csv");
             using (var writer = new StreamWriter(tagsFile))
-            using (var csv = new CsvHelper.CsvWriter(writer, System.Globalization.CultureInfo.InvariantCulture))
+            using (var csv = CsvWriter.Create(writer))
             {
                 csv.WriteHeader<Tag>();
-                csv.NextRecord();
                 csv.WriteRecords(Tags);
             }
 
@@ -389,10 +389,9 @@ namespace WoWTagLib.DataSources
                 {
                     var presetsFile = Path.Combine(Folder, "presets", $"{tag.Key}.csv");
                     using (var writer = new StreamWriter(presetsFile))
-                    using (var csv = new CsvHelper.CsvWriter(writer, System.Globalization.CultureInfo.InvariantCulture))
+                    using (var csv = CsvWriter.Create(writer))
                     {
                         csv.WriteHeader<TagPreset>();
-                        csv.NextRecord();
                         csv.WriteRecords(tag.Presets);
                     }
                 }
@@ -426,10 +425,9 @@ namespace WoWTagLib.DataSources
                     mappings = [.. mappings.OrderBy(x => x.FDID)];
 
                     using (var writer = new StreamWriter(mappingFile))
-                    using (var csv = new CsvHelper.CsvWriter(writer, System.Globalization.CultureInfo.InvariantCulture))
+                    using (var csv = CsvWriter.Create(writer))
                     {
                         csv.WriteHeader<TagMapping>();
-                        csv.NextRecord();
                         csv.WriteRecords(mappings);
                     }
                 }
@@ -459,10 +457,9 @@ namespace WoWTagLib.DataSources
                         mappings = [.. mappings.OrderBy(x => x.FDID)];
 
                         using (var writer = new StreamWriter(mappingFile))
-                        using (var csv = new CsvHelper.CsvWriter(writer, System.Globalization.CultureInfo.InvariantCulture))
+                        using (var csv = CsvWriter.Create(writer))
                         {
                             csv.WriteHeader<TagMappingSplit>();
-                            csv.NextRecord();
                             csv.WriteRecords(mappings);
                         }
                     }

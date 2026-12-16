@@ -1,8 +1,10 @@
-﻿using CsvHelper.Configuration.Attributes;
+﻿using CsvHelper;
 
 namespace WoWTagLib.Types
 {
-    public record Tag
+    [CsvRecord]
+    [CsvOptions(Separator = ',', HasHeader = true)]
+    public partial record Tag
     {
         public required string Key { get; init; }
         public required string Name { get; init; }
@@ -12,7 +14,7 @@ namespace WoWTagLib.Types
         public required string Category { get; init; }
         public required bool AllowMultiple { get; init; }
         public required TagStatus Status { get; init; }
-        [Ignore]
+        [CsvIgnoreAttribute]
         public List<TagPreset> Presets { get; set; } = [];
     }
 

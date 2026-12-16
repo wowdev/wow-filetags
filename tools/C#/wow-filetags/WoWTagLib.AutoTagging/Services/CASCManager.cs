@@ -1,5 +1,6 @@
 ﻿using System.Text.RegularExpressions;
 using TACTSharp;
+using TACTSharp.VersionServices;
 
 namespace WoWTagLib.AutoTagging.Services
 {
@@ -21,30 +22,32 @@ namespace WoWTagLib.AutoTagging.Services
 
             buildInstance.Settings.Product = product;
 
-            if(!string.IsNullOrEmpty(buildConfigOverride))
+            if (!string.IsNullOrEmpty(buildConfigOverride))
                 buildInstance.Settings.BuildConfig = buildConfigOverride;
 
-            if(!string.IsNullOrEmpty(cdnConfigOverride))
+            if (!string.IsNullOrEmpty(cdnConfigOverride))
                 buildInstance.Settings.CDNConfig = cdnConfigOverride;
 
             if (string.IsNullOrEmpty(buildInstance.Settings.BuildConfig) || string.IsNullOrEmpty(buildInstance.Settings.CDNConfig))
             {
-                var versions = buildInstance.cdn.GetPatchServiceFile(product).Result;
-                foreach (var line in versions.Split('\n'))
+                var versionService = new Ribbit();
+                
+                var versions = versionService.GetVersions(product);
+                foreach (var version in versions)
                 {
-                    if (!line.StartsWith(buildInstance.Settings.Region + "|"))
+                    var region = version.Key;
+                    if (region != version.Key)
                         continue;
 
-                    var splitLine = line.Split('|');
+                    var val = version.Value;
 
                     if (buildInstance.Settings.BuildConfig == null)
-                        buildInstance.Settings.BuildConfig = splitLine[1];
+                        buildInstance.Settings.BuildConfig = val.BuildConfig;
 
                     if (buildInstance.Settings.CDNConfig == null)
-                        buildInstance.Settings.CDNConfig = splitLine[2];
+                        buildInstance.Settings.CDNConfig = val.CDNConfig;
 
-                    if (splitLine.Length >= 7 && !string.IsNullOrEmpty(splitLine[6]))
-                        buildInstance.Settings.ProductConfig = splitLine[6];
+                    buildInstance.Settings.ProductConfig = val.ProductConfig;
                 }
             }
 
@@ -60,7 +63,7 @@ namespace WoWTagLib.AutoTagging.Services
                 buildInstance.cdn.OpenLocal();
             }
 
-            if(buildInstance.Settings.BuildConfig == null || buildInstance.Settings.CDNConfig == null)
+            if (buildInstance.Settings.BuildConfig == null || buildInstance.Settings.CDNConfig == null)
                 throw new Exception("BuildConfig or CDNConfig is null");
 
             buildInstance.LoadConfigs(buildInstance.Settings.BuildConfig, buildInstance.Settings.CDNConfig);
@@ -121,27 +124,35 @@ namespace WoWTagLib.AutoTagging.Services
                     if ((entries[0].contentFlags & RootInstance.ContentFlags.Encrypted) != 0)
                         statusList.TryAdd(fdid, new List<ulong>());
                 }
-                var cKey = entries[0].md5.AsSpan();
-                var eKeys = buildInstance.Encoding.FindContentKey(cKey);
-                if (eKeys != false)
-                {
-                    var eSpec = buildInstance.Encoding.GetESpec(eKeys[0]);
-                    var matches = eKeyRegex().Matches(eSpec.eSpec);
 
-                    if (matches.Count > 0)
+                try
+                {
+                    var cKey = entries[0].md5.AsSpan();
+                    var eKeys = buildInstance.Encoding.FindContentKey(cKey);
+                    if (eKeys != false)
                     {
-                        var keys = matches.Cast<Match>().Select(m => BitConverter.ToUInt64(Convert.FromHexString(m.Value), 0)).ToList();
-                        if (keys.Count > 0)
+                        var eSpec = buildInstance.Encoding.GetESpec(eKeys[0]);
+                        var matches = eKeyRegex().Matches(eSpec.eSpec);
+
+                        if (matches.Count > 0)
                         {
-                            lock (statusListLock)
+                            var keys = matches.Cast<Match>().Select(m => BitConverter.ToUInt64(Convert.FromHexString(m.Value), 0)).ToList();
+                            if (keys.Count > 0)
                             {
-                                if (statusList.TryGetValue(fdid, out List<ulong>? encryptedIDs))
-                                    encryptedIDs.AddRange(keys);
-                                else
-                                    statusList[fdid] = [.. keys];
+                                lock (statusListLock)
+                                {
+                                    if (statusList.TryGetValue(fdid, out List<ulong>? encryptedIDs))
+                                        encryptedIDs.AddRange(keys);
+                                    else
+                                        statusList[fdid] = [.. keys];
+                                }
                             }
                         }
                     }
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Error analyzing file " + fdid + ": " + e.Message);
                 }
             });
 

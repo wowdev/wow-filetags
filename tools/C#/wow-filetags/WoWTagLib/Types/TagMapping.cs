@@ -1,12 +1,18 @@
-﻿namespace WoWTagLib.Types
+﻿using CsvHelper;
+
+namespace WoWTagLib.Types
 {
-    public record TagMapping
+    [CsvRecord]
+    [CsvOptions(Separator = ',', HasHeader = true)]
+    public partial record TagMapping
     {
         public required int FDID { get; init; }
         public required string Value { get; init; }
     }
 
-    public record TagMappingSplit
+    [CsvRecord]
+    [CsvOptions(Separator = ',', HasHeader = true)]
+    public partial record TagMappingSplit
     {
         public required int FDID { get; init; }
     }

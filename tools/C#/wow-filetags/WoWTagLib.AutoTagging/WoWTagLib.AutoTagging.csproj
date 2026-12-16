@@ -7,8 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="DBCD" Version="2.2.0" />
-    <PackageReference Include="TACTSharp" Version="0.0.15-alpha" />
+    <PackageReference Include="DBCD" Version="2.3.1" />
+    <PackageReference Include="TACTSharp" Version="0.3.0-alpha" />
   </ItemGroup>
 
   <ItemGroup>

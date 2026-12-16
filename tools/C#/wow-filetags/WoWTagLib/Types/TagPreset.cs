@@ -1,6 +1,10 @@
-﻿namespace WoWTagLib.Types
+﻿using CsvHelper;
+
+namespace WoWTagLib.Types
 {
-    public record TagPreset
+    [CsvRecord]
+    [CsvOptions(Separator = ',', HasHeader = true)]
+    public partial record TagPreset
     {
         public required string Option { get; init; }
         public required string Description { get; init; }

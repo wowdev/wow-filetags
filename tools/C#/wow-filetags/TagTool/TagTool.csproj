@@ -8,8 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.3" />
-    <PackageReference Include="TACTSharp" Version="0.0.15-alpha" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="TACTSharp" Version="0.3.0-alpha" />
   </ItemGroup>
 
   <ItemGroup>
