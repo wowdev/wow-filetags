@@ -1,4 +1,5 @@
-﻿using WoWTagLib.AutoTagging.Services;
+﻿using TACTSharp.VersionServices;
+using WoWTagLib.AutoTagging.Services;
 
 namespace WoWTagLib.AutoTagging.Taggers
 {
@@ -9,33 +10,24 @@ namespace WoWTagLib.AutoTagging.Taggers
             if (AutoTagger.DataSource == null)
                 throw new Exception("AutoTagger DataSource is not initialized.");
 
-            // TODO: Get current list of products from a new TACTSharp function that returns (a filtered) summary?
-            var wowProducts = new string[] { 
-                // Mainline
-                "wow", 
-                "wowt",
-                "wowxptr", 
-                "wow_beta", 
-                
-                // Classic Prog
-                "wow_classic", 
-                "wow_classic_ptr", 
-                "wow_classic_beta", 
-                
-                // Classic Era
-                "wow_classic_era", 
-                "wow_classic_era_ptr", 
-                //"wow_classic_era_beta" 
+            var versionService = new Ribbit();
+            var products = versionService.GetProductVariants();
 
-                // Anniversary
-                "wow_anniversary"
-            };
+            var wowProducts = new List<string>();
+
+            foreach (var product in products)
+            {
+                if (!product.StartsWith("wow") || product.StartsWith("wowv") || product.StartsWith("wowdev") || product.StartsWith("wownev") || product == "wowlivetest2" || product == "wow_cn_beta")
+                    continue;
+
+                wowProducts.Add(product);
+            }
 
             var productToTagOption = new Dictionary<string, string>();
-            foreach(var wowProduct in wowProducts)
+            foreach (var wowProduct in wowProducts)
             {
                 var tagOption = AutoTagger.DataSource.GetTagOptionByAlias("FileBranchCurrent", wowProduct);
-                if(tagOption == null)
+                if (tagOption == null)
                 {
                     Console.WriteLine("No TagOption with alias " + wowProduct + ", skipping..");
                     continue;
@@ -66,13 +58,16 @@ namespace WoWTagLib.AutoTagging.Taggers
 
             // Clear all FileBranchCurrent tag mappings
             var currentFDIDs = AutoTagger.DataSource.GetFileDataIDsByTag("FileBranchCurrent").Select(x => x.FileDataID).ToList();
-            foreach(var fdid in currentFDIDs)
+            foreach (var fdid in currentFDIDs)
                 AutoTagger.DataSource.RemoveTagFromFDID(fdid, "FileBranchCurrent");
 
             foreach (var wowProduct in wowProducts)
             {
                 var tagOption = productToTagOption[wowProduct];
-                foreach (var fdid in availableIDsPerProduct[wowProduct])
+                if (!availableIDsPerProduct.TryGetValue(wowProduct, out var availableIDs))
+                    continue;
+
+                foreach (var fdid in availableIDs)
                 {
                     AutoTagger.DataSource.AddTagToFDID((int)fdid, "FileBranchCurrent", tagOption);
                     AutoTagger.DataSource.AddTagToFDID((int)fdid, "FileBranchHistorical", tagOption);
